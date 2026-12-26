@@ -1,0 +1,11 @@
+{
+  "name":"Chegada de 2027",
+  "short_name":"2027",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#100b08",
+  "theme_color":"#100b08",
+  "description":"Contagem regressiva especial para a chegada de 2027.",
+  "icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
