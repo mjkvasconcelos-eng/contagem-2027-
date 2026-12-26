@@ -19,6 +19,8 @@ body{margin:0;color:var(--cream);background:radial-gradient(ellipse at top,#3520
 .top{display:flex;align-items:center;justify-content:space-between;padding:10px 4px 14px;gap:12px}
 .brand{font:800 12px system-ui;letter-spacing:.22em;color:#e6c17d;text-transform:uppercase}
 .top button,.action{border:1px solid #c89a4f;border-radius:999px;color:#211407;background:linear-gradient(110deg,#ffe5a8,#b8792e);padding:11px 16px;font:800 12px system-ui;letter-spacing:.04em;cursor:pointer;box-shadow:0 4px 18px #d49a3b33}
+.top #install{font:700 10px system-ui;padding:7px 11px;letter-spacing:.06em;background:#17110c;color:#e9c987;box-shadow:none;border-color:#8f6b38}
+.sound-toggle{border:1px solid #8f6b38!important;background:#17110c!important;color:#e9c987!important;box-shadow:none!important;font:700 10px system-ui!important;padding:9px 12px!important}
 .poster-wrap{position:relative;width:min(100%,600px);margin:0 auto;border:1px solid #bd8c49;border-radius:15px;overflow:hidden;box-shadow:0 14px 50px #000b,0 0 25px #d49a3b22;background:linear-gradient(160deg,#211b23,#09090d 70%,#382012);aspect-ratio:600/1067}
 .poster{display:block;width:100%;height:100%;object-fit:cover}
 .poster-fallback{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#76502d,#11101a 65%);color:var(--gold)}
@@ -40,6 +42,15 @@ h1{font-size:clamp(29px,8vw,48px);line-height:1.04;color:var(--gold);margin:10px
 .action.secondary{background:transparent;color:var(--gold);box-shadow:none}
 #celebration{display:none;margin-top:16px;color:#ffe2a0;font-size:clamp(27px,8vw,48px);font-style:italic;text-shadow:0 0 20px #f7b94b}
 body.arrived #celebration{display:block}
+.celebration-screen{position:fixed;inset:0;z-index:8;display:none;place-items:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#24150bdc 0%,#08070bea 72%);backdrop-filter:blur(3px);pointer-events:none}
+body.arrived .celebration-screen{display:grid;animation:screenIn 1.5s ease both}
+.celebration-card{max-width:700px}
+.celebration-kicker{font:900 12px system-ui;letter-spacing:.3em;color:#ffdb8b}
+.celebration-screen h2{font-size:clamp(45px,12vw,90px);line-height:.98;margin:18px 0;color:#ffe1a0;text-shadow:0 0 15px #ffb83f,0 0 45px #ff9b2c}
+.celebration-screen p{font-size:clamp(18px,4.5vw,27px);line-height:1.4;color:#fff0d4}
+@keyframes screenIn{from{opacity:0}to{opacity:1}}
+.spark{width:7px;height:7px;box-shadow:0 0 0 6px #ffd16b22,0 -55px #ffe5a3,39px -39px #ffbc55,55px 0 #fff0be,39px 39px #ffbc55,0 55px #ffe5a3,-39px 39px #ffbc55,-55px 0 #fff0be,-39px -39px #ffbc55}
+.sound-note{font:10px system-ui;color:#bda77f;margin:10px 0 0}
 body.arrived .count-title{font-size:15px}
 footer{text-align:center;color:#907e68;font:10px system-ui;margin:18px 0 0}
 .fireworks{position:fixed;inset:0;pointer-events:none;overflow:hidden;display:none;z-index:5}
@@ -52,7 +63,8 @@ body.arrived .fireworks{display:block}
 </style>
 </head>
 <body>
-<div class="fireworks"><i class="spark"></i><i class="spark"></i><i class="spark"></i></div>
+<div class="fireworks" aria-hidden="true"><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i></div>
+<div class="celebration-screen" role="status" aria-live="polite"><div class="celebration-card"><div class="celebration-kicker">A PRÓXIMA ESTAÇÃO CHEGOU</div><h2>BEM-VINDO<br>2027!</h2><p>Feliz Ano Novo! Que venha um ano de fé, amor, saúde, paz e realizações! ✨</p></div></div>
 <main class="app">
 <header class="top"><div class="brand">Uma viagem · Um novo começo</div><button id="install" hidden>Instalar app</button></header>
 <section class="poster-wrap" aria-label="Arte de despedida de 2026 e chegada de 2027">
@@ -74,7 +86,8 @@ body.arrived .fireworks{display:block}
 </div>
 <div id="celebration">Feliz Ano Novo! 🎆</div>
 <p class="message" id="message">Que 2027 traga mais fé, amor, saúde, paz e realizações. Que seja uma viagem linda para todos nós!</p>
-<div class="actions"><button class="action" id="share">Compartilhar</button><button class="action secondary" id="copy">Copiar link</button></div>
+<div class="actions"><button class="action sound-toggle" id="sound">🔇 Ativar som da virada</button><button class="action" id="share">Compartilhar</button><button class="action secondary" id="copy">Copiar link</button></div>
+<p class="sound-note" id="sound-note">Ative o som uma vez para ouvir os fogos quando a contagem terminar.</p>
 </section>
 <footer>Contagem automática · Horário de Brasília · Aplicativo web instalável</footer>
 </main>
@@ -82,11 +95,21 @@ body.arrived .fireworks{display:block}
 const target=new Date('2027-01-01T00:00:00-03:00').getTime();
 const el=id=>document.getElementById(id);
 let celebrated=false;
+let soundEnabled=false;
+let audioContext=null;
+function getAudio(){const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return null;if(!audioContext)audioContext=new Audio();if(audioContext.state==='suspended')audioContext.resume();return audioContext;}
+function tone(ctx,frequency,start,duration,type='sine',volume=.12){const osc=ctx.createOscillator();const gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(frequency,start);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+duration+.04);}
+function fireworkSound(){if(!soundEnabled)return;const ctx=getAudio();if(!ctx)return;const now=ctx.currentTime;
+ [0,.65,1.3,2.05,2.8].forEach((delay,index)=>{const t=now+delay;const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();osc.type='triangle';osc.frequency.setValueAtTime(105-index*7,t);osc.frequency.exponentialRampToValueAtTime(42,t+.45);filter.type='lowpass';filter.frequency.value=500;gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.28,t+.035);gain.gain.exponentialRampToValueAtTime(.0001,t+.55);osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);osc.start(t);osc.stop(t+.58);
+  for(let j=0;j<5;j++)tone(ctx,520+j*145,t+.12+j*.045,.18,'sine',.035);
+ });
+ [523,659,784,1047].forEach((hz,i)=>tone(ctx,hz,now+3.35+i*.17,.8,'sine',.07));
+}
 function tick(){
  const left=target-Date.now();
  if(left<=0){
   ['days','hours','minutes','seconds'].forEach(id=>el(id).textContent='00');
-  if(!celebrated){celebrated=true;document.body.classList.add('arrived');el('eyebrow').textContent='A NOVA VIAGEM COMEÇOU';el('heading').textContent='Chegou 2027!';el('intro').textContent='O novo trem chegou à estação! Que este ano seja repleto de luz, coragem e momentos inesquecíveis.';el('count-title').textContent='ESTAMOS EM 2027!';el('message').textContent='Feliz Ano Novo! Que não faltem fé para seguir, amor para compartilhar, saúde para viver e motivos para sorrir. Que seja um ano incrível!';}
+  if(!celebrated){celebrated=true;document.body.classList.add('arrived');el('eyebrow').textContent='A NOVA VIAGEM COMEÇOU';el('heading').textContent='Chegou 2027!';el('intro').textContent='O novo trem chegou à estação! Que este ano seja repleto de luz, coragem e momentos inesquecíveis.';el('count-title').textContent='ESTAMOS EM 2027!';el('message').textContent='Feliz Ano Novo! Que não faltem fé para seguir, amor para compartilhar, saúde para viver e motivos para sorrir. Que seja um ano incrível!';fireworkSound();}
   return;
  }
  el('days').textContent=String(Math.floor(left/86400000)).padStart(3,'0');
@@ -96,8 +119,10 @@ function tick(){
 }
 tick();setInterval(tick,1000);
 const installButton=el('install');let installEvent;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;installButton.hidden=false});
-installButton.addEventListener('click',async()=>{if(!installEvent)return;installEvent.prompt();await installEvent.userChoice;installEvent=null;installButton.hidden=true});
+installButton.hidden=false;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;installButton.textContent='＋ Instalar';});
+installButton.addEventListener('click',async()=>{if(installEvent){installEvent.prompt();await installEvent.userChoice;installEvent=null;installButton.hidden=true;return;}el('sound-note').textContent='No Android: menu ⋮ do Chrome → Instalar app ou Adicionar à tela inicial.';});
+el('sound').addEventListener('click',async()=>{const ctx=getAudio();if(!ctx){el('sound-note').textContent='Este navegador não oferece áudio compatível.';return;}soundEnabled=!soundEnabled;el('sound').textContent=soundEnabled?'🔊 Som ativado':'🔇 Ativar som da virada';el('sound-note').textContent=soundEnabled?'Som autorizado! Os fogos tocarão quando a contagem chegar a zero.':'Som desligado.';if(soundEnabled){tone(ctx,660,ctx.currentTime,.22,'sine',.05);}});
 el('share').addEventListener('click',async()=>{const data={title:'Chegada de 2027',text:'Acompanhe a contagem regressiva para 2027!',url:location.href};try{if(navigator.share)await navigator.share(data);else await navigator.clipboard.writeText(location.href)}catch(e){}});
 el('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);el('copy').textContent='Link copiado!';setTimeout(()=>el('copy').textContent='Copiar link',2200)}catch(e){el('copy').textContent='Copie o endereço do navegador'}});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
