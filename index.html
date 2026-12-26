@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909">
+<meta name="description" content="Contagem regressiva para a chegada de 2027. A próxima estação é um novo começo!">
+<title>Contagem Regressiva 2027</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 15%,#39301b 0,#15120d 38%,#070707 78%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff}
+main{width:min(760px,100%);text-align:center;padding:clamp(26px,6vw,56px) 20px;border:1px solid #b9954b66;border-radius:28px;background:#0b0b0be8;box-shadow:0 20px 80px #000b}
+.train{font-size:clamp(56px,12vw,90px);filter:drop-shadow(0 0 18px #d6ad57)}
+.eyebrow{letter-spacing:.28em;text-transform:uppercase;color:#d8b96f;font-size:12px;font-weight:700;margin:14px 0}
+h1{font-size:clamp(38px,9vw,72px);line-height:1;margin:12px 0;color:#f4d58b}
+.subtitle{font-size:clamp(16px,3.5vw,21px);color:#ddd;margin:0 auto 30px;max-width:520px}
+.countdown{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:30px 0}
+.unit{padding:18px 6px;border:1px solid #9d7c3d88;border-radius:16px;background:linear-gradient(145deg,#211b10,#0e0d0b)}
+.number{display:block;font-size:clamp(30px,7vw,54px);font-weight:800;color:#f4d58b;font-variant-numeric:tabular-nums}
+.caption{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c9c0ad}
+.message{font-size:clamp(17px,4vw,23px);font-weight:650;margin:25px 0 22px}
+button{border:0;border-radius:999px;padding:14px 25px;background:linear-gradient(100deg,#e8c878,#a87c31);color:#171109;font-weight:800;font-size:15px;cursor:pointer}
+button:active{transform:scale(.98)}footer{margin-top:24px;color:#8d877b;font-size:12px}
+@media(max-width:420px){.countdown{gap:6px}.unit{padding:14px 2px}.caption{font-size:9px}}
+</style>
+</head>
+<body>
+<main>
+<div class="train" aria-hidden="true">🚆</div>
+<div class="eyebrow">Contagem regressiva</div>
+<h1>2027</h1>
+<p class="subtitle">A próxima estação é um novo começo.</p>
+<div class="countdown" aria-label="Tempo restante para 2027">
+<div class="unit"><span class="number" id="days">000</span><span class="caption">Dias</span></div>
+<div class="unit"><span class="number" id="hours">00</span><span class="caption">Horas</span></div>
+<div class="unit"><span class="number" id="minutes">00</span><span class="caption">Minutos</span></div>
+<div class="unit"><span class="number" id="seconds">00</span><span class="caption">Segundos</span></div>
+</div>
+<p class="message" id="message">Que venha um ano de novas oportunidades, saúde e conquistas!</p>
+<button id="share">Compartilhar contagem</button>
+<footer>Horário de Brasília · Atualização automática</footer>
+</main>
+<script>
+const target = new Date('2027-01-01T00:00:00-03:00').getTime();
+const $ = id => document.getElementById(id);
+function update(){
+ const diff = target-Date.now();
+ if(diff<=0){$('days').textContent='000';$('hours').textContent='00';$('minutes').textContent='00';$('seconds').textContent='00';$('message').textContent='Feliz 2027! Que seja um ano extraordinário!';return}
+ const d=Math.floor(diff/86400000),h=Math.floor(diff%86400000/3600000),m=Math.floor(diff%3600000/60000),s=Math.floor(diff%60000/1000);
+ $('days').textContent=String(d).padStart(3,'0');$('hours').textContent=String(h).padStart(2,'0');$('minutes').textContent=String(m).padStart(2,'0');$('seconds').textContent=String(s).padStart(2,'0');
+}
+update();setInterval(update,1000);
+$('share').addEventListener('click',async()=>{
+ const data={title:'Contagem regressiva para 2027',text:'A próxima estação é um novo começo! Acompanhe a contagem regressiva:',url:location.href};
+ try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(location.href);$('share').textContent='Link copiado!';}}
+ catch(e){}
+});
+</script>
+</body>
+</html>
